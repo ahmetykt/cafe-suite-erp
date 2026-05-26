@@ -1,0 +1,36 @@
+﻿@page
+@model ErrorModel
+@{
+    ViewData["Title"] = "Beklenmeyen Hata";
+}
+
+<div class="container text-center mt-5 pt-5 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-0 shadow-lg rounded-4 p-5">
+
+                <h1 class="display-1 text-danger mb-3">
+                    <i class="bi bi-exclamation-triangle-fill animate__animated animate__flash animate__infinite"></i>
+                </h1>
+
+                <h2 class="fw-bold text-dark mb-3">Eyvah! Bir Şeyler Ters Gitti.</h2>
+                <p class="text-muted fs-5 mb-4">
+                    İsteğinizi işlerken sunucu tarafında beklenmeyen bir sorunla karşılaştık. Teknik ekibimiz durumdan haberdar edildi.
+                </p>
+
+                @if (Model.ShowRequestId)
+                {
+                    <div class="alert alert-light border rounded-3 mb-4 text-start">
+                        <small class="text-muted fw-bold text-uppercase d-block mb-1">Destek İçin Hata Takip Kodu:</small>
+                        <code class="fs-6 text-danger">@Model.RequestId</code>
+                    </div>
+                }
+
+                <a href="/Index" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold shadow-sm">
+                    <i class="bi bi-house-door-fill me-2"></i> Ana Sayfaya Dön
+                </a>
+
+            </div>
+        </div>
+    </div>
+</div>

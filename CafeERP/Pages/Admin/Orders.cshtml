@@ -1,0 +1,95 @@
+﻿@page
+@model CafeERP.Pages.Admin.OrdersModel
+@{
+    ViewData["Title"] = "Mutfak Paneli";
+}
+
+<div class="container mt-4 mb-5">
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm rounded-4 mb-4" role="alert">
+            <i class="bi bi-shield-lock-fill me-2 fs-5"></i>
+            <strong>Uyarı:</strong> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm rounded-4 mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <h2 class="fw-bold text-dark"><i class="bi bi-fire text-danger"></i> Mutfak Sipariş Ekranı (KDS)</h2>
+        <div class="text-end">
+            <span class="badge bg-danger rounded-pill fs-5 shadow-sm">Bekleyen: @Model.AktifSiparisler.Count</span>
+            <div class="text-muted small mt-1">Ekran her 20sn'de bir güncellenir</div>
+        </div>
+    </div>
+
+    @if (Model.AktifSiparisler.Count == 0)
+    {
+        <div class="text-center py-5">
+            <i class="bi bi-cup-hot text-muted" style="font-size: 5rem;"></i>
+            <h4 class="text-muted mt-3">Mutfak şu an sakin, bekleyen sipariş yok.</h4>
+        </div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            @foreach (var siparis in Model.AktifSiparisler)
+            {
+                <div class="col">
+                    <div class="card shadow border-0 rounded-4 h-100">
+
+                        <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center rounded-top-4 py-3">
+                            <div>
+                                <h5 class="mb-0 fw-bold"><i class="bi bi-geo-alt-fill"></i> Masa @siparis.TableId</h5>
+                                <small class="fw-bold text-dark opacity-75">
+                                    <i class="bi bi-person-badge-fill"></i> @(siparis.Employee?.FirstName ?? "Sistem")
+                                </small>
+                            </div>
+                            <span class="badge bg-dark rounded-pill">@siparis.OrderDate?.ToString("HH:mm")</span>
+                        </div>
+
+                        <div class="card-body bg-light">
+                            <ul class="list-group list-group-flush border-0">
+                                @foreach (var detay in siparis.OrderDetails)
+                                {
+                                    <li class="list-group-item d-flex justify-content-between align-items-center bg-transparent px-0">
+                                        <span class="fs-5 text-dark">
+                                            <span class="fw-bold text-primary">@detay.Quantity x</span> @detay.Product?.ProductName
+                                        </span>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+
+                        <div class="card-footer bg-white border-0 py-3 rounded-bottom-4 d-flex justify-content-between align-items-center">
+                            <span class="fw-bold text-dark fs-5">@siparis.TotalAmount?.ToString("N2") ₺</span>
+
+                            <form method="post" asp-page-handler="Tamamla" asp-route-id="@siparis.OrderId">
+                                <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm">
+                                    <i class="bi bi-check2-circle"></i> Teslim Et
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        // Long Polling (Otomatik Yenileme) Mekanizması:
+        // KDS (Kitchen Display System) ekranlarının WebSockets (SignalR vb.) kullanılmayan durumlarda senkron kalmasını sağlayan zamanlayıcı.
+        setTimeout(function () {
+            location.reload();
+        }, 20000);
+    </script>
+}

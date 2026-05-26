@@ -1,0 +1,130 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+@using Microsoft.AspNetCore.Http
+@using System.Text.Json
+@inject IHttpContextAccessor HttpContextAccessor
+
+@{
+        // Sepet Durumu (Cart State Management): Session üzerindeki JSON verisi çözümlenerek sepetteki ürün adedi dinamik hesaplanır.
+        int cartCount = 0;
+        var sepetJson = HttpContextAccessor.HttpContext?.Session.GetString("Sepet");
+        if (!string.IsNullOrEmpty(sepetJson))
+        {
+                var sepetListesi = JsonSerializer.Deserialize<List<int>>(sepetJson);
+                cartCount = sepetListesi != null ? sepetListesi.Count : 0;
+        }
+
+        // Kullanıcı Oturum Bilgileri (User Session Claims): UI üzerinde yetkiye dayalı (Role-Based) gösterim için veriler çekilir.
+        var userRole = HttpContextAccessor.HttpContext?.Session.GetString("UserRole");
+        var userName = HttpContextAccessor.HttpContext?.Session.GetString("UserName");
+}
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - CafeERP Enterprise</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/CafeERP.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom shadow-sm mb-3">
+            <div class="container">
+                <a class="navbar-brand fw-bold text-primary" asp-area="" asp-page="/Index">
+                    <i class="bi bi-cup-hot-fill"></i> CafeERP
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+
+                    <ul class="navbar-nav flex-grow-1 align-items-center">
+                        <li class="nav-item">
+                            <a class="nav-link text-dark fw-bold" asp-area="" asp-page="/Index">Menü</a>
+                        </li>
+
+                        @if (userRole == "Müdür" || userRole == "Yönetici")
+                        {
+                            <li class="nav-item border-start ms-2 ps-2">
+                                <a class="nav-link text-primary fw-bold" asp-page="/Admin/Index">
+                                    <i class="bi bi-grid-1x2-fill me-1"></i> Yönetim
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-success fw-bold" asp-page="/Admin/Reports">
+                                    <i class="bi bi-graph-up-arrow me-1"></i> Finansal Rapor
+                                </a>
+                            </li>
+                        }
+
+                        @if (userRole == "Müdür" || userRole == "Yönetici" || userRole == "Kasiyer")
+                        {
+                            <li class="nav-item @(userRole == "Kasiyer" ? "border-start ms-2 ps-2" : "")">
+                                <a class="nav-link text-warning fw-bold" asp-page="/Admin/Cashier">
+                                    <i class="bi bi-cash-coin me-1"></i> Kasa Paneli
+                                </a>
+                            </li>
+                        }
+
+                        @if (userRole == "Müdür" || userRole == "Yönetici" || userRole == "Baş Aşçı" || userRole == "Aşçı" || userRole == "Mutfak" || userRole == "Barista")
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-danger fw-bold" asp-page="/Admin/Orders">
+                                    <i class="bi bi-fire me-1"></i> Mutfak KDS
+                                </a>
+                            </li>
+                        }
+                    </ul>
+
+                    <div class="d-flex align-items-center gap-3">
+                        @if (string.IsNullOrEmpty(userRole))
+                        {
+                            <a asp-page="/Account/Login" class="btn btn-sm btn-outline-dark rounded-pill px-4 fw-bold shadow-sm">
+                                <i class="bi bi-shield-lock me-1"></i> Yetkili Girişi
+                            </a>
+                        }
+                        else
+                        {
+                            <div class="d-flex align-items-center bg-light px-3 py-1 rounded-pill border shadow-sm">
+                                <span class="text-dark small me-3">
+                                    <i class="bi bi-person-circle me-1 text-primary"></i>
+                                    <strong>@userName</strong> <span class="text-muted">(@userRole)</span>
+                                </span>
+                                <a asp-page="/Account/Login" asp-page-handler="Logout" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold">Çıkış</a>
+                            </div>
+
+                            <a href="/Cart" class="btn btn-outline-dark position-relative border-0 p-2 ms-1">
+                                <i class="bi bi-cart3 fs-5"></i>
+                                <span id="cartBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                                      style="display: @(cartCount > 0 ? "inline-block" : "none");">
+                                    @cartCount
+                                </span>
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="border-top footer text-muted bg-light mt-auto">
+        <div class="container text-center py-3">
+            &copy; 2026 - <span class="fw-bold text-primary">CafeERP</span> Enterprise - Akıllı Yönetim Sistemi
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</body>
+</html>
