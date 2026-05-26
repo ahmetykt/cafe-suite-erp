@@ -1,0 +1,241 @@
+﻿@page
+@model CafeERP.Pages.Menu.MenuModel
+@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
+@{
+    var aktifMasa = HttpContextAccessor.HttpContext?.Session.GetString("AktifMasa");
+    var userRole = HttpContextAccessor.HttpContext?.Session.GetString("UserRole");
+}
+
+<div class="container mt-4 mb-5 pb-5">
+
+    @* Sistem Geri Bildirim UI Katmanı *@
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success rounded-4 shadow-sm mb-4">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]
+        </div>
+    }
+
+    @* Read-Only (İzleyici) Modu: Giriş yapmamış misafirler için salt okunur menü görünümü *@
+    @if (string.IsNullOrEmpty(userRole))
+    {
+        <div class="text-center mb-5 mt-3 animate__animated animate__fadeIn">
+            <h1 class="display-5 fw-bold text-dark">☕ Menümüze Hoş Geldiniz</h1>
+            <p class="lead text-muted">Zengin seçeneklerimizi inceleyebilirsiniz.</p>
+            <span class="badge bg-light text-primary border border-primary px-3 py-2 rounded-pill shadow-sm">İnceleme Modu</span>
+        </div>
+    }
+    else
+    {
+        <div class="alert @(string.IsNullOrEmpty(aktifMasa) ? "alert-danger shadow border-2" : "alert-light shadow-sm") rounded-4 d-flex justify-content-between align-items-center mb-4">
+            @if (string.IsNullOrEmpty(aktifMasa))
+            {
+                <span class="fw-bold"><i class="bi bi-shield-lock-fill me-2"></i> Lütfen krokiden bir masa tahsis edin.</span>
+                <button class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#masaModal">Masa Planı</button>
+            }
+            else
+            {
+                <span><i class="bi bi-geo-alt-fill text-danger me-1"></i> <strong>@aktifMasa</strong> Aktif</span>
+                <button class="btn btn-outline-secondary btn-sm rounded-pill" data-bs-toggle="modal" data-bs-target="#masaModal">Değiştir</button>
+            }
+        </div>
+    }
+
+    @* Dinamik Kategori Filtreleme Sistemi (Client-Side Filtering) *@
+    <div class="d-flex flex-wrap justify-content-center gap-2 mb-4">
+        <button type="button" class="btn btn-dark rounded-pill filter-btn px-4" data-filter="all">Hepsi</button>
+        @foreach (var cat in Model.Categories)
+        {
+            <button type="button" class="btn btn-outline-secondary text-dark fw-medium rounded-pill filter-btn px-3" data-filter="@cat.CategoryId">@cat.CategoryName</button>
+        }
+    </div>
+
+    <div class="row row-cols-2 row-cols-md-4 g-4" id="product-list">
+        @foreach (var item in Model.Products)
+        {
+            var adet = Model.Sepetim.Count(x => x == item.ProductId);
+            <div class="col product-item" data-category="@item.CategoryId">
+
+                @* Ürün Kartı Bileşeni (Product Card Component) *@
+                <div class="card h-100 border-0 shadow-sm rounded-4 text-center p-3 position-relative">
+
+                    @* UI State: Stok miktarına göre görsel bildirim (Badge Rendering) *@
+                    @if (!string.IsNullOrEmpty(userRole))
+                    {
+                        if (item.StockQuantity == 0)
+                        {
+                            <span class="badge bg-danger position-absolute top-0 end-0 m-2 shadow-sm" style="font-size: 0.75rem;">Tükendi</span>
+                        }
+                        else if (item.StockQuantity <= 20)
+                        {
+                            <span class="badge bg-warning text-dark position-absolute top-0 end-0 m-2 shadow-sm" style="font-size: 0.75rem;">Son @item.StockQuantity</span>
+                        }
+                    }
+
+                    <img src="@item.DefaultImageUrl" class="img-fluid mb-2 mx-auto" style="height: 120px; object-fit: contain;">
+                    <h6 class="fw-bold text-dark mt-2">@item.ProductName</h6>
+                    <p class="text-primary fw-bold fs-5">@item.Price.ToString("N2") ₺</p>
+
+                    @if (!string.IsNullOrEmpty(userRole))
+                    {
+                        <div class="d-flex align-items-center justify-content-center gap-2 mt-auto">
+                            <button class="btn btn-sm btn-outline-danger rounded-circle btn-sepet" data-id="@item.ProductId" data-url="SepetEksilt">-</button>
+                            <span class="fw-bold mx-2">@adet</span>
+
+                            @* Kısıtlama Mekanizması: Tüketilen ürünler için sipariş butonu pasifize (disabled) edilir *@
+                            <button class="btn btn-primary btn-sepet @(adet > 0 ? "rounded-circle" : "rounded-pill px-3")"
+                                    data-id="@item.ProductId"
+                                    data-url="SepeteEkle"
+                                    @(item.StockQuantity == 0 ? "disabled" : "")>
+                                @(adet > 0 ? "+" : "+ Ekle")
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@* Etkileşimli Sepet Çubuğu (Floating Cart Component) *@
+@if (!string.IsNullOrEmpty(userRole) && !string.IsNullOrEmpty(aktifMasa) && Model.Sepetim.Count > 0)
+{
+    <div class="fixed-bottom bg-white border-top shadow-lg p-3 animate__animated animate__slideInUp" style="z-index: 1045;">
+        <div class="container d-flex justify-content-between align-items-center">
+            <h6 class="mb-0 fw-bold">@aktifMasa - <span id="altBarAdet">@Model.Sepetim.Count</span> Ürün Onay Bekliyor</h6>
+            <div class="d-flex gap-2">
+                <form method="post" asp-page-handler="SepetiTemizle"><button type="submit" class="btn btn-outline-danger rounded-pill px-3">Temizle</button></form>
+                <form method="post" asp-page-handler="SiparişiOnayla"><button type="submit" class="btn btn-success rounded-pill px-5 fw-bold shadow-sm">Mutfağa Gönder <i class="bi bi-send-fill ms-1"></i></button></form>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="modal fade" id="masaModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content rounded-4 shadow-lg border-0">
+            <div class="modal-header">
+                <h5 class="fw-bold mb-0">Masa Planı</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="row row-cols-3 row-cols-md-5 g-3">
+                    @foreach (var masa in Model.Masalar)
+                    {
+                        string renk = masa.Status == "Dolu" ? "btn-danger" : (masa.Status == "Rezerve" ? "btn-warning" : "btn-outline-success");
+                        <div class="col text-center">
+                            <form method="post" asp-page-handler="SetMasa">
+                                <input type="hidden" name="tableId" value="@masa.TableId" />
+                                <button type="submit" class="btn @renk w-100 p-3 rounded-4 fw-bold btn-masa-sec">
+                                    <span class="masa-no">@masa.TableNumber</span>
+                                </button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="redirect-screen" class="position-fixed top-0 start-0 w-100 h-100 d-none" style="z-index: 9999; background: rgba(0,0,0,0.85);">
+    <div class="position-absolute top-50 start-50 translate-middle text-center text-white">
+        <div class="spinner-border text-primary mb-3"></div>
+        <h3 id="redirect-msg">Sistem Yönlendiriliyor...</h3>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function(){
+
+            var aktifKategori = sessionStorage.getItem('seciliKategori') || 'all';
+
+            // İstemci Tarafı Filtreleme (Client-Side Filtering)
+            function filtreUygula(catId) {
+                $('.filter-btn').removeClass('btn-dark text-white').addClass('btn-outline-secondary text-dark');
+                $('.filter-btn[data-filter="' + catId + '"]').removeClass('btn-dark text-white').addClass('btn-dark text-white');
+
+                if(catId === 'all') {
+                    $('.product-item').show();
+                } else {
+                    $('.product-item').hide();
+                    $('.product-item[data-category="' + catId + '"]').show();
+                }
+            }
+
+            filtreUygula(aktifKategori);
+
+            $('.filter-btn').click(function(){
+                var yeniKategoriId = $(this).data('filter');
+                sessionStorage.setItem('seciliKategori', yeniKategoriId);
+                filtreUygula(yeniKategoriId);
+            });
+
+            // Asenkron İstemci-Sunucu İletişimi (AJAX Request Handling)
+            $('.btn-sepet').click(function(e){
+                e.preventDefault();
+                var btn = $(this);
+
+                if(btn.is(':disabled')) return;
+
+                var container = btn.closest('.d-flex');
+                var adetSpan = container.find('span.fw-bold');
+                var artiButon = container.find('.btn-primary');
+                var islem = btn.data('url');
+
+                $.post('?handler=' + islem, {
+                    id: btn.data('id'),
+                    "__RequestVerificationToken": $('input[name="__RequestVerificationToken"]').val()
+                }, function(res){
+                    if(res.success) {
+                        var guncelAdet = parseInt(adetSpan.text()) || 0;
+
+                        if(islem === 'SepeteEkle') {
+                            guncelAdet++;
+                        } else if(islem === 'SepetEksilt' && guncelAdet > 0) {
+                            guncelAdet--;
+                        }
+
+                        adetSpan.text(guncelAdet);
+
+                        if(guncelAdet > 0) {
+                            artiButon.text('+').removeClass('rounded-pill px-3').addClass('rounded-circle');
+                        } else {
+                            artiButon.text('+ Ekle').removeClass('rounded-circle').addClass('rounded-pill px-3');
+                        }
+
+                        var toplamUrun = 0;
+                        $('.product-item span.fw-bold').each(function(){
+                            toplamUrun += parseInt($(this).text()) || 0;
+                        });
+
+                        if(toplamUrun === 1 && islem === 'SepeteEkle') {
+                            location.reload();
+                        } else if (toplamUrun === 0) {
+                            location.reload();
+                        } else {
+                            $('#altBarAdet').text(toplamUrun);
+                        }
+
+                    } else {
+                        // Hata Yönetimi (Error Handling): Sunucudan dönen doğrulama (Validation) hataları UI'a yansıtılır.
+                        alert(res.message);
+
+                        if(res.message.toLowerCase().includes("masa")) {
+                            $('#masaModal').modal('show');
+                        }
+                    }
+                });
+            });
+
+            $('.btn-masa-sec').click(function(){
+                var mNo = $(this).find('.masa-no').text();
+                $('#redirect-msg').text(mNo + " bağlantısı kuruluyor...");
+                $('#redirect-screen').removeClass('d-none');
+            });
+        });
+    </script>
+}

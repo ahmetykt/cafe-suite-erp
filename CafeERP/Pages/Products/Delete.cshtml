@@ -1,0 +1,37 @@
+﻿@page
+@model CafeERP.Pages.Products.DeleteModel
+@{
+    ViewData["Title"] = "Ürünü Sil";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+
+            <div class="card border-danger shadow">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">⚠️ Kritik Uyarı: Veri Kalıcı Olarak Silinecek!</h4>
+                </div>
+                <div class="card-body text-center py-5">
+
+                    <h5 class="text-muted">Bu ürünü sistemden kalıcı olarak silmek istediğinize emin misiniz?</h5>
+                    <h2 class="fw-bold text-dark mt-3 mb-4">@Model.Product.ProductName</h2>
+
+                    <ul class="list-group list-group-flush mb-4 text-start">
+                        <li class="list-group-item"><strong>Kategori:</strong> @Model.Product.Category.CategoryName</li>
+                        <li class="list-group-item"><strong>Fiyat:</strong> @Model.Product.Price ₺</li>
+                        <li class="list-group-item"><strong>Stok:</strong> @Model.Product.StockQuantity Adet</li>
+                    </ul>
+
+                    <form method="post">
+                        <input type="hidden" asp-for="Product.ProductId" />
+
+                        <a href="/Admin/Index" class="btn btn-secondary me-2 px-4">Hayır, İptal Et</a>
+                        <button type="submit" class="btn btn-danger px-4">Evet, Kalıcı Olarak Sil</button>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>

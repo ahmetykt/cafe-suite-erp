@@ -1,0 +1,142 @@
+﻿@page
+@model CafeERP.Pages.Admin.ReportsModel
+@{
+    ViewData["Title"] = "Finansal Analiz Paneli";
+}
+
+<div class="container-fluid mt-4 mb-5">
+
+    @* Sistem Geri Bildirim Bildirimleri (System Alerts): Yetkisiz erişim denemelerinde kullanıcıya gösterilen TempData tabanlı hata paneli. *@
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 shadow-sm mb-4" role="alert">
+            <i class="bi bi-shield-lock-fill me-2 fs-5"></i>
+            <strong>Erişim Engellendi:</strong> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0 text-dark">
+            <i class="bi bi-graph-up-arrow text-success me-2"></i>Finansal Analiz Paneli
+        </h2>
+        <span class="badge bg-light text-dark border p-2 rounded-pill shadow-sm">
+            <i class="bi bi-calendar3 me-1"></i> @DateTime.Now.ToString("dd MMMM yyyy")
+        </span>
+    </div>
+
+    @* KPI (Key Performance Indicator) Dashboard Alanı: İşletmenin temel finansal metrikleri (Kasa, Ciro, Kâr) gösterilir. *@
+    <div class="row g-4 mb-5">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 bg-dark text-white h-100">
+                <div class="card-body p-4 position-relative">
+                    <h6 class="text-uppercase opacity-75 fw-bold small">Ana Kasa (Genel)</h6>
+                    <h2 class="mb-0 fw-bold">@Model.TotalCashInHand.ToString("N2") ₺</h2>
+                    <i class="bi bi-bank position-absolute end-0 bottom-0 m-3 opacity-25" style="font-size: 2.5rem;"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 bg-warning text-dark h-100">
+                <div class="card-body p-4 position-relative">
+                    <h6 class="text-uppercase opacity-75 fw-bold small">Dünkü Kapanış</h6>
+                    <h2 class="mb-0 fw-bold">@Model.YesterdayClosing.ToString("N2") ₺</h2>
+                    <i class="bi bi-calendar-check position-absolute end-0 bottom-0 m-3 opacity-25" style="font-size: 2.5rem;"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 bg-primary text-white h-100">
+                <div class="card-body p-4 position-relative">
+                    <h6 class="text-uppercase opacity-75 fw-bold small">Bugünkü Ciro</h6>
+                    <h2 class="mb-0 fw-bold">@Model.DailyRevenue.ToString("N2") ₺</h2>
+                    <i class="bi bi-cash-stack position-absolute end-0 bottom-0 m-3 opacity-25" style="font-size: 2.5rem;"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 bg-success text-white h-100">
+                <div class="card-body p-4 position-relative">
+                    <h6 class="text-uppercase opacity-75 fw-bold small">Bugünkü Net Kâr</h6>
+                    <h2 class="mb-0 fw-bold">@Model.DailyProfit.ToString("N2") ₺</h2>
+                    <i class="bi bi-piggy-bank position-absolute end-0 bottom-0 m-3 opacity-25" style="font-size: 2.5rem;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* Denetim Logları (Audit Logs) ve İşlem Geçmişi Tablosu *@
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-header bg-white py-3 border-bottom-0">
+            <h5 class="mb-0 fw-bold"><i class="bi bi-clock-history me-2 text-warning"></i>Son Sipariş Hareketleri</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light text-secondary">
+                        <tr>
+                            <th class="ps-4">Sipariş ID</th>
+                            <th>Tarih / Saat</th>
+                            <th>Garson</th>
+                            <th class="text-center">Durum</th>
+                            <th class="text-end pe-4">Toplam Tutar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var order in Model.RecentOrders)
+                        {
+                            <tr>
+                                <td class="ps-4">
+                                    <span class="badge bg-secondary-subtle text-secondary border px-2">
+                                        #ORD-@order.OrderId
+                                    </span>
+                                </td>
+                                <td>@(order.OrderDate.HasValue? order.OrderDate.Value.ToString("dd/MM HH:mm") : "-")</td>
+                                <td>
+                                    <i class="bi bi-person me-1"></i> @order.Employee?.FirstName
+                                </td>
+
+                              
+                                <td class="text-center">
+                                    @if (order.Status == "Tamamlandı")
+                                    {
+                                        <span class="badge bg-success-subtle text-success rounded-pill px-3 border border-success-subtle">
+                                            <i class="bi bi-check-circle me-1"></i> Ödendi
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning-subtle text-warning rounded-pill px-3 border border-warning-subtle">
+                                            <i class="bi bi-hourglass-split me-1"></i> Açık Masa
+                                        </span>
+                                    }
+                                </td>
+
+                                <td class="text-end pe-4 fw-bold text-primary">@order.TotalAmount?.ToString("N2") ₺</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        transition: transform 0.2s;
+    }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+    .table thead th {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+</style>
